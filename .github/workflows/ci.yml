@@ -1,0 +1,72 @@
+name: CI - API Contracts & SQLite Integrity
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  api-and-newman-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Pytest API & SQLite suite
+        run: pytest
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Newman and HTML reporter
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Run SUT API in background and execute Newman
+        env:
+          SUT_DB_PATH: /tmp/newman_sut.sqlite3
+        run: |
+          rm -f "$SUT_DB_PATH"
+          uvicorn sut_app.main:app --host 127.0.0.1 --port 8000 --log-level warning &
+          SERVER_PID=$!
+
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health > /dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          mkdir -p artifacts
+          newman run postman/orders_api.postman_collection.json \
+            -e postman/local.postman_environment.json \
+            --reporters cli,htmlextra \
+            --reporter-htmlextra-export artifacts/newman-report.html
+          NEWMAN_EXIT=$?
+
+          kill "$SERVER_PID" 2>/dev/null || true
+          rm -f "$SUT_DB_PATH"
+          exit "$NEWMAN_EXIT"
+
+      - name: Upload HTML test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-api-reports
+          path: |
+            report.html
+            artifacts/newman-report.html
