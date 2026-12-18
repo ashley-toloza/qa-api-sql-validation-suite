@@ -118,3 +118,9 @@ Durante el diseño del proyecto se utilizaron asistentes de IA generativa como c
 * Diseñar escenarios negativos y de borde (`404`, `409`, `422` y JSON malformado).
 * Estructurar contratos JSON Schema y assertions deterministas en Postman (`pre-request` script para evitar falsos negativos en pruebas de duplicados).
 * Documentar el plan de pruebas y el registro de hallazgos con trazabilidad profesional.
+
+---
+
+## Autor
+
+**Ashley Toloza** — QA Automation / Software Testing
