@@ -2,6 +2,7 @@ import os
 import socket
 import threading
 import time
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
@@ -27,7 +28,7 @@ def db_path(tmp_path_factory: pytest.TempPathFactory) -> str:
 
 
 @pytest.fixture(scope="session")
-def api_base_url(db_path: str) -> str:
+def api_base_url(db_path: str) -> Generator[str, None, None]:
     port = _free_port()
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     server = uvicorn.Server(config)
